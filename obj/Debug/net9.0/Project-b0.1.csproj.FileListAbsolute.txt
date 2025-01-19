@@ -1,0 +1,6 @@
+C:\Local Repository\Project-b0.1\obj\Debug\net9.0\Project-b0.1.csproj.AssemblyReference.cache
+C:\Local Repository\Project-b0.1\obj\Debug\net9.0\Project-b0.1.GeneratedMSBuildEditorConfig.editorconfig
+C:\Local Repository\Project-b0.1\obj\Debug\net9.0\Project-b0.1.AssemblyInfoInputs.cache
+C:\Local Repository\Project-b0.1\obj\Debug\net9.0\Project-b0.1.AssemblyInfo.cs
+C:\Local Repository\Project-b0.1\obj\Debug\net9.0\Project-b0.1.csproj.CoreCompileInputs.cache
+C:\Local Repository\Project-b0.1\obj\Debug\net9.0\Project-b0.1.sourcelink.json
