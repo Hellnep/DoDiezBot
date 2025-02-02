@@ -73,7 +73,9 @@ namespace TelegramBot {
                 var text = message.Text;
                 var chatId = message.Chat.Id;
 
-                var commandHandler = new CommandHandler();
+                var commandHandler = new CommandHandler(_botClient);
+
+                Console.WriteLine($"[FROM USER:{chatId} ({message.Chat.FirstName})] {text}");
 
                 if(text.StartsWith("/")) {
                     await commandHandler.HandleCommand(message);
@@ -81,7 +83,7 @@ namespace TelegramBot {
                 } else { // Эхо бот
                     await _botClient.SendMessage( 
                         chatId: chatId,
-                        text: $"Вы написали: {message.Text}"
+                        text: $"Я не понимаю данный набор слов."
                     );
                 }
             }
