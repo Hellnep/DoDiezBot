@@ -1,5 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Text.Json;
+using _AppSettings;
+using _DataUsers;
 using Microsoft.VisualBasic;
 using Telegram.Bot;
 using Telegram.Bot.Exceptions;
@@ -9,31 +11,6 @@ using Telegram.Bot.Types.Enums;
 
 // Работа с конфигурацией: appsettings.json
 namespace TelegramBot {
-    public class BotData {
-        public string BotToken { get; set; }
-        public string ApiUrl { get; set; }
-
-        string fileName = @"Q:\Programming\Project b0.1\Configuration\appsettings.json";
-
-        public BotData() {
-            BotToken = "7851551531:AAHuQqg6bdQ7w9VCJFbMa4xOk48G9DxF-DI";
-            ApiUrl = "https://api.telegram.org";
-
-            CreateConfigFile();
-        }
-
-        private void CreateConfigFile() {
-            if(!File.Exists(fileName)) {
-                var options = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(this, options);
-
-                File.WriteAllText(fileName, json);
-                Console.WriteLine("Config file created successfully.");
-            } else {
-                Console.WriteLine("Config file already exists.");
-            }
-        }
-    }
 
     // Основной класс бота.
     public class Bot {
@@ -41,8 +18,8 @@ namespace TelegramBot {
 
         private readonly ReceiverOptions _receiverOptions;
 
-        public Bot(BotData config) {
-            _botClient = new TelegramBotClient(config.BotToken);
+        public Bot(_AppSettings.Settings config) {
+            _botClient = new TelegramBotClient(config.GetToken());
             _receiverOptions = new ReceiverOptions();
         }
 
@@ -74,7 +51,10 @@ namespace TelegramBot {
                 var chatId = message.Chat.Id;
 
                 var commandHandler = new CommandHandler(_botClient);
+                var idUsers = new IdUsers(message);
 
+                idUsers.CheckUsers(message);
+                
                 Console.WriteLine($"[FROM USER:{chatId} ({message.Chat.FirstName})] {text}");
 
                 if(text.StartsWith("/")) {
@@ -109,7 +89,7 @@ namespace TelegramBot {
             Есть такая проблемма, что везде нужно использовать .GetMeAsync
             Но с какой то версией, этот метод убрали. Теперь только .GetMe
             */
-            var botData = new BotData();
+            var appSettings = new _AppSettings.Settings();
 
             /*Асинхронный метод молучения данных из файла настройки, лежаший в корне приложения.
             Токен точно также может будет задавать как через файл настройки, так и если не будет токена,
@@ -119,11 +99,11 @@ namespace TelegramBot {
 
             // Инициализация клиента.
             using var cts = new CancellationTokenSource();
-            var botClient = new TelegramBotClient(botData.BotToken);
+            var botClient = new TelegramBotClient(appSettings.GetToken());
             var updateHandler = new UpdateHandler(botClient);
-            
+
             var me = await botClient.GetMe();
-            Console.WriteLine("Бот запущен ", me.FirstName);
+            Console.WriteLine($"SERVER: Бот {me.Username} успешно запущен.");
 
             // Настройка обработчиков сообщений.
             var receiverOptions = new ReceiverOptions {
