@@ -51,11 +51,11 @@ namespace TelegramBot {
                 var chatId = message.Chat.Id;
 
                 var commandHandler = new CommandHandler(_botClient);
-                var idUsers = new IdUsers(message);
+                var permissionUsers = new Users(message);
 
-                idUsers.CheckUsers(message);
+                await permissionUsers.GetPermission();
                 
-                Console.WriteLine($"[FROM USER:{chatId} ({message.Chat.FirstName})] {text}");
+                Console.WriteLine($"{DateTime.Now:T} FROM USER:{chatId} ({message.Chat.FirstName}): {text}");
 
                 if(text.StartsWith("/")) {
                     await commandHandler.HandleCommand(message);
@@ -103,7 +103,7 @@ namespace TelegramBot {
             var updateHandler = new UpdateHandler(botClient);
 
             var me = await botClient.GetMe();
-            Console.WriteLine($"SERVER: Бот {me.Username} успешно запущен.");
+            Console.WriteLine($"{DateTime.Now:T} SERVER: Бот {me.Username} успешно запущен.");
 
             // Настройка обработчиков сообщений.
             var receiverOptions = new ReceiverOptions {

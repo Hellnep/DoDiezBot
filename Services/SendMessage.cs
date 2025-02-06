@@ -1,4 +1,5 @@
 using Telegram.Bot;
+using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
 
 public class Send {
@@ -9,16 +10,17 @@ public class Send {
         _botClient = botClient;
     }
 
-    // Ожидается, что это станет универсальным способос отправки сообщений. 
-    public async Task SendMessageAsync(int id, string? firstName, string text,IReplyMarkup ikm)
-    {
-        Console.WriteLine($"[SERVER][USER:{id} ({firstName})] {text}");
-        await _botClient.SendMessage(id, text, replyMarkup: ikm);
+    // Стандартный способ отправки сообщений пользователю. 
+    public async Task SendMessageAsync(int id, string? userName, string text) {
+        Console.WriteLine($"{DateTime.Now:T} FROM SERVER TO @{userName}: {text}");
+
+        await _botClient.SendMessage(id, text);
     }
 
-    public async Task SendMessageAsync(int id, string? firstName, string text)
-    {
-        Console.WriteLine($"[SERVER][USER:{id} ({firstName})] {text}");
-        await _botClient.SendMessage(id, text);
+    // Перегрузка один: Отправка сообщений пользовалю с кнопками.
+    public async Task SendMessageAsync(int id, string? userName, string text, IReplyMarkup ikm) {
+        Console.WriteLine($"{DateTime.Now:T} FROM SERVER TO {userName}: {text}");
+
+        await _botClient.SendMessage(id, text, replyMarkup: ikm);
     }
 }

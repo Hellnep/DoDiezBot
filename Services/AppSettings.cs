@@ -21,7 +21,7 @@ namespace _AppSettings{
 
                 // Проверка на пустоту полученных данных.
                 if(data.BotToken == null) {
-                        Console.Write($"SERVER: Токен бота отсутствует. Введите токен: ");
+                        Console.Write($"{DateTime.Now:T} SERVER: Токен бота отсутствует. Введите токен: ");
 
                         // Ввод данных в конструкцию.
                         data.BotToken = Convert.ToString(Console.ReadLine());
@@ -38,7 +38,7 @@ namespace _AppSettings{
                     return data;
                 }
             } catch(Exception ex) {
-                Console.WriteLine($"SERVER: {ex.Message}");
+                Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
 
                 return Check(options);
             }
@@ -59,12 +59,12 @@ namespace _AppSettings{
                     using (var fileStream = new FileStream(fileName, FileMode.OpenOrCreate)) {
                         JsonSerializer.Serialize(fileStream, jsonData, options);
 
-                        Console.WriteLine("SERVER: Создание настроек завершено успешно.");
+                        Console.WriteLine($"{DateTime.Now:T} SERVER: Создание настроек завершено успешно.");
 
                         return data;
                     }
                 } catch(Exception ex) {
-                    Console.WriteLine(ex.Message);
+                    Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
 
                     return null;
                 }

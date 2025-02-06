@@ -12,6 +12,6 @@ public class StartCommand {
     public async Task HandleStartCommand(Message message) {
         var send = new Send(_botClient);
 
-        await send.SendMessageAsync((int)message.Chat.Id, message.From.FirstName, $"Добро пожаловать {message.From.FirstName}!\nЯ бот созданный командой по разработке: Название будет потом\nОни специализируются на разработке различных телеграм ботов.");
+        await send.SendMessageAsync((int)message.Chat.Id, message.From.Username, $"Добро пожаловать @{message.From.Username}! Я бот созданный командой по разработке: Название будет потом. Они специализируются на разработке различных телеграм ботов.");
     }
 }
