@@ -49,9 +49,9 @@ namespace TelegramBot {
                 var chatId = message.Chat.Id;
 
                 var commandHandler = new CommandHandler(_botClient, message);
-                var permissionUsers = new Users(message);
+                var setBotMenu = new SetBotMenu();
 
-                permissionUsers.GetPermission();
+                setBotMenu.defaultMenu(_botClient, message);
                 
                 Console.WriteLine($"{DateTime.Now:T} FROM {message.From.Username}: {text}");
 
@@ -100,8 +100,6 @@ namespace TelegramBot {
             var botClient = new TelegramBotClient(appSettings.GetToken());
             var updateHandler = new UpdateHandler(botClient);
             var menuButtom = new SetBotMenu();
-
-            menuButtom.defaultMenu(botClient);
 
             var me = await botClient.GetMe();
             Console.WriteLine($"{DateTime.Now:T} SERVER: Бот {me.Username} успешно запущен.");

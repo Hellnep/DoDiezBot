@@ -4,16 +4,20 @@ using System.Text.Json;
 using System.Text.Unicode;
 using Telegram.Bot.Types;
 
-#pragma warning disable CS8602  // Разыменование вероятной пустой ссылки.
-
-namespace _AppSettings{       
+namespace _AppSettings{    
     public class Settings {
+        class ArrayRoles {
+            public _DataUsers.Permission Permission { get; set; }
+
+            public List<BotCommand> Commands { get; set; }  
+        }
+
         class Data {
             public string BotToken { get; set; }
 
             public string ApiUrl { get; set; }
 
-            public List<BotCommand> Menu { get; set; }
+            public List<ArrayRoles> Roles { get; set; }
         }
 
         string fileName = @"Q:\Programming\Project b0.1\Configuration\appsettings.json";
@@ -22,7 +26,7 @@ namespace _AppSettings{
         private Data Check(JsonSerializerOptions options) {
             try {
                 // Конструкция данных получаемых чтением файла AppSettings.json
-                Data? data = Read(options);
+                Data data = Read(options);
 
                 // Проверка на пустоту полученных данных.
                 if(data.BotToken == null) {
@@ -58,10 +62,15 @@ namespace _AppSettings{
                     var jsonData = new Data {
                         BotToken = null,
                         ApiUrl = null,
-                        Menu = new List<BotCommand>() {
-                            new BotCommand {
-                                Command = "/start",
-                                Description = "Начало работы"
+                        Roles = new List<ArrayRoles>() {
+                            new ArrayRoles {
+                                Permission = _DataUsers.Permission.Client,
+                                Commands = new List<BotCommand>() {
+                                    new BotCommand() {
+                                        Command = "/start",
+                                        Description = "Начало чего-то нового!"
+                                    }
+                                }
                             }
                         }
                     };
@@ -106,15 +115,19 @@ namespace _AppSettings{
         }
 
         // Функция на получение пунктов меню.
-        public List<BotCommand> GetMenu() {
+        public List<BotCommand> GetMenu(_DataUsers.Permission en) {
             var options = new JsonSerializerOptions { 
                 WriteIndented = true,
                 Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
             };
 
-            Data? data = Check(options);
+            Data? datas = Check(options);
 
-            return data.Menu;
+            for(int i = 0; i < datas.Roles.Count(); i++) {
+                if(en == datas.Roles[i].Permission) return datas.Roles[i].Commands;
+            }
+
+            return datas.Roles[0].Commands;
         }
     }
 }

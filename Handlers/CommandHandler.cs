@@ -22,7 +22,7 @@ public class CommandHandler {
         
         // Сравнение полученных прав и предоставление им определенных команд.
         switch(permissionUsers.GetPermission()) {
-            default:
+            case Permission.Client:
                 _commands = new Dictionary<string, Func<Message, Task>> {
                     // { "/start", _StartCommand.HandleStartCommand },
                     // { "/help", HandleStopCommand },

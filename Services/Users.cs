@@ -2,10 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
-using Telegram.Bot;
 using Telegram.Bot.Types;
-
-#pragma warning disable CS8618  // Разыменование вероятной пустой ссылки.
 
 namespace _DataUsers {
     public enum Permission { 
@@ -97,7 +94,7 @@ namespace _DataUsers {
             return false;
         }
 
-        public Enum GetPermission() {
+        public Permission GetPermission() {
             var options = new JsonSerializerOptions {
                 WriteIndented = true,
                 Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
