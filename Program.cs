@@ -1,7 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
-using System.Text.Json;
-using _AppSettings;
 using _DataUsers;
+using _MenuButtom;
 using Microsoft.VisualBasic;
 using Telegram.Bot;
 using Telegram.Bot.Exceptions;
@@ -11,7 +10,6 @@ using Telegram.Bot.Types.Enums;
 
 // Работа с конфигурацией: appsettings.json
 namespace TelegramBot {
-
     // Основной класс бота.
     public class Bot {
         private readonly ITelegramBotClient _botClient;
@@ -50,12 +48,12 @@ namespace TelegramBot {
                 var text = message.Text;
                 var chatId = message.Chat.Id;
 
-                var commandHandler = new CommandHandler(_botClient);
+                var commandHandler = new CommandHandler(_botClient, message);
                 var permissionUsers = new Users(message);
 
-                await permissionUsers.GetPermission();
+                permissionUsers.GetPermission();
                 
-                Console.WriteLine($"{DateTime.Now:T} FROM USER:{chatId} ({message.Chat.FirstName}): {text}");
+                Console.WriteLine($"{DateTime.Now:T} FROM {message.From.Username}: {text}");
 
                 if(text.StartsWith("/")) {
                     await commandHandler.HandleCommand(message);
@@ -101,6 +99,9 @@ namespace TelegramBot {
             using var cts = new CancellationTokenSource();
             var botClient = new TelegramBotClient(appSettings.GetToken());
             var updateHandler = new UpdateHandler(botClient);
+            var menuButtom = new SetBotMenu();
+
+            menuButtom.defaultMenu(botClient);
 
             var me = await botClient.GetMe();
             Console.WriteLine($"{DateTime.Now:T} SERVER: Бот {me.Username} успешно запущен.");

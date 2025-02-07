@@ -1,5 +1,8 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Unicode;
+using Telegram.Bot.Types;
 
 #pragma warning disable CS8602  // Разыменование вероятной пустой ссылки.
 
@@ -9,6 +12,8 @@ namespace _AppSettings{
             public string BotToken { get; set; }
 
             public string ApiUrl { get; set; }
+
+            public List<BotCommand> Menu { get; set; }
         }
 
         string fileName = @"Q:\Programming\Project b0.1\Configuration\appsettings.json";
@@ -52,7 +57,13 @@ namespace _AppSettings{
                     // Создание примера загрузки для серилизации.
                     var jsonData = new Data {
                         BotToken = null,
-                        ApiUrl = null
+                        ApiUrl = null,
+                        Menu = new List<BotCommand>() {
+                            new BotCommand {
+                                Command = "/start",
+                                Description = "Начало работы"
+                            }
+                        }
                     };
 
                     // Создаём файл и записываем в него пустые примеры.
@@ -85,12 +96,25 @@ namespace _AppSettings{
         public string GetToken() {
             // Общая функция для работы с Json настроек.
             var options = new JsonSerializerOptions { 
-                WriteIndented = true
+                WriteIndented = true,
+                Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
             };
             
             Data? data = Check(options);
 
             return data.BotToken;
+        }
+
+        // Функция на получение пунктов меню.
+        public List<BotCommand> GetMenu() {
+            var options = new JsonSerializerOptions { 
+                WriteIndented = true,
+                Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
+            };
+
+            Data? data = Check(options);
+
+            return data.Menu;
         }
     }
 }

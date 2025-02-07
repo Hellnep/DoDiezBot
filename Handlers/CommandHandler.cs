@@ -1,4 +1,5 @@
 using System.Reflection.Metadata;
+using _DataUsers;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 
@@ -12,14 +13,30 @@ public class CommandHandler {
     сообщение и команду, и когда найдётся совпадение запуститься следующая функция по отправке
     сообщения.
     */
-    public CommandHandler(ITelegramBotClient botClient) {
-        var _StartCommand = new StartCommand(botClient);
+    public CommandHandler(ITelegramBotClient botClient, Message message) {
+        // Получение списка пользователей и их последующая обработка.
+        var permissionUsers = new Users(message);
 
-        _commands = new Dictionary<string, Func<Message, Task>> {
-            { "/start", _StartCommand.HandleStartCommand },
-            // { "/help", HandleStopCommand },
-            // { "/settings", HandleSettingsCommand },
-        };
+        // Обработка команд.
+        var _StartCommand = new StartCommand(botClient);
+        
+        // Сравнение полученных прав и предоставление им определенных команд.
+        switch(permissionUsers.GetPermission()) {
+            default:
+                _commands = new Dictionary<string, Func<Message, Task>> {
+                    // { "/start", _StartCommand.HandleStartCommand },
+                    // { "/help", HandleStopCommand },
+                    // { "/settings", HandleSettingsCommand },
+                };
+                break;
+            case Permission.Admin:
+                _commands = new Dictionary<string, Func<Message, Task>> {
+                    { "/start", _StartCommand.HandleStartCommand },
+                    // { "/help", HandleStopCommand },
+                    // { "/settings", HandleSettingsCommand },
+                };
+                break;
+        }
     }
     public async Task HandleCommand(Message message) {
         var command = message.Text.Split(' ')[0].ToLower();

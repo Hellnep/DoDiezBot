@@ -29,64 +29,63 @@ namespace _DataUsers {
     }
 
     public class Users(Message message) {
-
         string fileName = @"Q:\Programming\Project b0.1\Data\Users.json";
 
-        private async Task Write(JsonSerializerOptions options) {
+        private List<Data> Check(JsonSerializerOptions options) {
             // Массив будущих данных
             List<Data>? datas = new List<Data>{};
             List<Data>? currect = new List<Data>();
 
             // Проверка на присутствие файла.
-            await Task.Run(() => {
-                try {
-                    // Добавляем в массив данные последнего написавшего пользователя.
-                    currect.Add(new Data { 
-                        ID = message.From.Id,
-                        AboutUser = new About {
-                            NickName = "@" + message.From.Username,
-                            FirstName = message.From.FirstName,
-                            Permission = Permission.Client
-                        }
-                    });
+            try {
+                // Добавляем в массив данные последнего написавшего пользователя.
+                currect.Add(new Data { 
+                    ID = message.From.Id,
+                    AboutUser = new About {
+                        NickName = message.From.Username,
+                        FirstName = message.From.FirstName,
+                        Permission = Permission.Client
+                    }
+                });
 
-                    // В случае, если не находим указанный файл - создаём его, и добавляем только что написавшего пользователя. 
-                    if(!File.Exists(fileName)) {
-                        using (var fileStream = new FileStream(fileName, FileMode.OpenOrCreate)) {
-                            JsonSerializer.Serialize(fileStream, currect, options);
-                        }
-                    } else {    // Иначе, просто считываем данные из файла в массив.
-                        using (var fileRead = File.OpenRead(fileName)) {
-                            using (var streamReader = new StreamReader(fileName)) {
-                                string fileData = streamReader.ReadToEnd();
+                // В случае, если не находим указанный файл - создаём его, и добавляем только что написавшего пользователя. 
+                if(!File.Exists(fileName)) {
+                    using (var fileStream = new FileStream(fileName, FileMode.OpenOrCreate)) {
+                        JsonSerializer.Serialize(fileStream, currect, options);
+                    }
+                } else {    // Иначе, просто считываем данные из файла в массив.
+                    using (var fileRead = File.OpenRead(fileName)) {
+                        using (var streamReader = new StreamReader(fileName)) {
+                            string fileData = streamReader.ReadToEnd();
 
-                                datas = JsonSerializer.Deserialize<List<Data>>(fileData);
-                            }
-                        }
-
-                        if(!ExistsUser(datas, message.From.Id)) {
-                            datas.Add(new Data {
-                                ID = message.From.Id,
-                                AboutUser = new About {
-                                    NickName = "@" + message.From.Username,
-                                    FirstName = message.From.FirstName,
-                                    Permission = Permission.Client
-                                }
-                            });
-                        }
-                        
-
-                        using (var fileWrite = File.OpenWrite(fileName)) {
-                            string jsonTemp = JsonSerializer.Serialize(datas, options);
-                            byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonTemp);
-
-                            fileWrite.Write(jsonBytes, 0, jsonBytes.Length);
+                            datas = JsonSerializer.Deserialize<List<Data>>(fileData);
                         }
                     }
-                } catch(Exception ex) {
-                        Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
+
+                    if(!ExistsUser(datas, message.From.Id)) {
+                        datas.Add(new Data {
+                            ID = message.From.Id,
+                            AboutUser = new About {
+                                NickName = message.From.Username,
+                                FirstName = message.From.FirstName,
+                                Permission = Permission.Client
+                            }
+                        });
+                    }
+
+                    using (var fileWrite = File.OpenWrite(fileName)) {
+                        string jsonTemp = JsonSerializer.Serialize(datas, options);
+                        byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonTemp);
+
+                        fileWrite.Write(jsonBytes, 0, jsonBytes.Length);
+                    }
                 }
-            });
+
+                return datas;
+            } catch(Exception ex) {
+                Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
+                return null;
+            }
         }
 
         // Проверка на присутствие пользователя в массиве данных.
@@ -98,13 +97,19 @@ namespace _DataUsers {
             return false;
         }
 
-        public async Task GetPermission() {
+        public Enum GetPermission() {
             var options = new JsonSerializerOptions {
                 WriteIndented = true,
                 Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
             };
 
-            await Write(options);
+            List<Data>? datas = Check(options);
+
+            foreach(Data data in datas) {
+                if(data.ID == message.From.Id) return data.AboutUser.Permission;
+            }
+
+            return Permission.Client;
         }
     }
 }

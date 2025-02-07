@@ -12,7 +12,7 @@ public class Send {
 
     // Стандартный способ отправки сообщений пользователю. 
     public async Task SendMessageAsync(int id, string? userName, string text) {
-        Console.WriteLine($"{DateTime.Now:T} FROM SERVER TO @{userName}: {text}");
+        Console.WriteLine($"{DateTime.Now:T} FROM SERVER TO {userName}: {text}");
 
         await _botClient.SendMessage(id, text);
     }
