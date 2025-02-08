@@ -14,13 +14,20 @@ public class Send {
     public async Task SendMessageAsync(int id, string? userName, string text) {
         Console.WriteLine($"{DateTime.Now:T} FROM SERVER TO {userName}: {text}");
 
-        await _botClient.SendMessage(id, text);
+        await _botClient.SendMessage(
+            chatId: id,
+            text: text
+        );
     }
 
     // Перегрузка один: Отправка сообщений пользовалю с кнопками.
     public async Task SendMessageAsync(int id, string? userName, string text, IReplyMarkup ikm) {
         Console.WriteLine($"{DateTime.Now:T} FROM SERVER TO {userName}: {text}");
 
-        await _botClient.SendMessage(id, text, replyMarkup: ikm);
+        await _botClient.SendMessage(
+            chatId: id, 
+            text: text, 
+            replyMarkup: ikm
+        );
     }
 }

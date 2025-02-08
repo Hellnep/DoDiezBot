@@ -19,13 +19,14 @@ public class CommandHandler {
 
         // Обработка команд.
         var _StartCommand = new StartCommand(botClient);
+        var _AboutBot = new AboutBot(botClient);
         
         // Сравнение полученных прав и предоставление им определенных команд.
-        switch(permissionUsers.GetPermission()) {
+        switch(permissionUsers.GetPermission().Result) {
             case Permission.Client:
                 _commands = new Dictionary<string, Func<Message, Task>> {
-                    // { "/start", _StartCommand.HandleStartCommand },
-                    // { "/help", HandleStopCommand },
+                    { "/start", _StartCommand.HandleStartCommand },
+                    // { "/about", _AboutBot.HandleAboutCommand },
                     // { "/settings", HandleSettingsCommand },
                 };
                 break;

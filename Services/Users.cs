@@ -28,27 +28,30 @@ namespace _DataUsers {
     public class Users(Message message) {
         string fileName = @"Q:\Programming\Project b0.1\Data\Users.json";
 
-        private List<Data> Check(JsonSerializerOptions options) {
+        private Data Check(JsonSerializerOptions options) {
             // Массив будущих данных
             List<Data>? datas = new List<Data>{};
             List<Data>? currect = new List<Data>();
 
             // Проверка на присутствие файла.
             try {
-                // Добавляем в массив данные последнего написавшего пользователя.
-                currect.Add(new Data { 
-                    ID = message.From.Id,
-                    AboutUser = new About {
-                        NickName = message.From.Username,
-                        FirstName = message.From.FirstName,
-                        Permission = Permission.Client
-                    }
-                });
-
                 // В случае, если не находим указанный файл - создаём его, и добавляем только что написавшего пользователя. 
                 if(!File.Exists(fileName)) {
+                    // Добавляем в массив данные последнего написавшего пользователя.
+                    currect.Add(new Data { 
+                        ID = message.From.Id,
+                        AboutUser = new About {
+                            NickName = message.From.Username,
+                            FirstName = message.From.FirstName,
+                            Permission = Permission.Client
+                        }
+                    });
+                    
+                    // Создаём файл и записываем в него данные ранее написавшего пользователя.
                     using (var fileStream = new FileStream(fileName, FileMode.OpenOrCreate)) {
                         JsonSerializer.Serialize(fileStream, currect, options);
+                        
+                        return currect[0];
                     }
                 } else {    // Иначе, просто считываем данные из файла в массив.
                     using (var fileRead = File.OpenRead(fileName)) {
@@ -59,6 +62,7 @@ namespace _DataUsers {
                         }
                     }
 
+                    // Проверяем на существование в базе данных, пользователя. Если пользователь отсутствует - добавляем. 
                     if(!ExistsUser(datas, message.From.Id)) {
                         datas.Add(new Data {
                             ID = message.From.Id,
@@ -68,17 +72,25 @@ namespace _DataUsers {
                                 Permission = Permission.Client
                             }
                         });
+                    } else {
+                        foreach(Data data in datas) {   // Проверка на соответствие актуальных данных пользователя.
+                            if(data.ID == message.From.Id) {
+                                if(!(data.AboutUser.NickName == message.From.Username)) data.AboutUser.NickName = message.From.Username;
+                                if(!(data.AboutUser.FirstName == message.From.FirstName)) data.AboutUser.FirstName = message.From.FirstName;
+                            }
+                        }
                     }
-
+                    
+                    // Запись изменений в документ. 
                     using (var fileWrite = File.OpenWrite(fileName)) {
                         string jsonTemp = JsonSerializer.Serialize(datas, options);
                         byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonTemp);
 
                         fileWrite.Write(jsonBytes, 0, jsonBytes.Length);
                     }
-                }
 
-                return datas;
+                    return datas.Find(x => x.ID == message.From.Id);
+                }
             } catch(Exception ex) {
                 Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
                 return null;
@@ -94,19 +106,22 @@ namespace _DataUsers {
             return false;
         }
 
-        public Permission GetPermission() {
+        // Выполнение получение прав определенного пользователя.
+        public async Task<Permission> GetPermission() {
+            Permission permission = Permission.Client;
+            
             var options = new JsonSerializerOptions {
                 WriteIndented = true,
                 Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
             };
 
-            List<Data>? datas = Check(options);
+            Data? datas = await Task.Run(() => Check(options));
 
-            foreach(Data data in datas) {
-                if(data.ID == message.From.Id) return data.AboutUser.Permission;
+            if(datas.ID == message.From.Id) {
+                permission = datas.AboutUser.Permission;
             }
 
-            return Permission.Client;
+            return permission;
         }
     }
 }
