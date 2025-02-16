@@ -1,192 +1,124 @@
-﻿using System.Runtime.CompilerServices;
-using _DataUsers;
-using _MenuButtom;
-using Microsoft.VisualBasic;
-using Telegram.Bot;
-using Telegram.Bot.Exceptions;
+﻿using Telegram.Bot;
 using Telegram.Bot.Polling;
-using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
-// Работа с конфигурацией: appsettings.json
-namespace TelegramBot {
-    // Для работы контекста, реализован список с сохраняемыми данными.
-    public class ConversationContext {
-        public class dataContext {
-            public string? text { get; set;}
+/*
+Основной класс бота, содержащий запуск программы, создание и проверка нужных папок,
+получение обновлений от бота, обработка сообщений пользователей, обработка консольных
+команд.
+*/
+public class Program {
+    public static DirectoryInfo directoryInfo = new DirectoryInfo(Directory.GetCurrentDirectory());
 
-            public int id { get; set; }
+    public static Commands _botcommands;
+    
+    static async Task Main() {
+        /*
+        Проверка на наличие нужных папок.
+        Если таковые не имеются, программа создаёт их.
+
+        Также уточнение - поскольку полчуние субдерикторий не реализовано,
+        реализацию получения доступа к папкам и файлом осуществлять дописанием пути:
+
+        Пример: $"{Bot.directoryInfo}\Data\command.json";
+        */ 
+        try {
+            if(!Directory.Exists(directoryInfo + "Configuration")) directoryInfo.CreateSubdirectory("Configuration");
+            if(!Directory.Exists(directoryInfo + "Data")) directoryInfo.CreateSubdirectory("Data");
+        } catch(Exception ex) {
+            Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
         }
-        private readonly Dictionary<long, Stack<dataContext>> _idMessages;
 
-        // Инициализируем переменную.
-        public ConversationContext() {
-            _idMessages = new Dictionary<long, Stack<dataContext>>();
-        }
-
-        // Заталкиваем данные в переменную.
-        public void PushContext(long chatId, dataContext data) {
-            if(!_idMessages.ContainsKey(chatId)) _idMessages[chatId] = new Stack<dataContext>();
-
-            _idMessages[chatId].Push(data);
-        }
-
-        // Получаем айди сообщения с последующим удалением. 
-        public int PopIdMessage(long chatId) {
-            if(_idMessages.TryGetValue(chatId, out var Id) && Id.Count > 0) return Id.Pop().id;
-
-            return 0;
-        }
+        // Инициализация различных настроек, переменных хранящих данные.    Различные инициализации:
+        using var cts = new CancellationTokenSource();
+        var settings = new Settings.Get();                                  // Настроек бота.
+        var botClient = new TelegramBotClient(settings.Token());            // Самого Бота.
+        var staff = new Staff();                                            // Переменной хранящей администрацию и модерацию.
+        var context = new ConversationContext.ConversationContext();        // Контекст сообщений.
+        var updateHandler = new UpdateHandler(botClient, context, staff);   // Обработчик сообщений.
         
-        // Получаем айди сообщения. 
-        public int PeekIdMessage(long chatId) {
-            if(_idMessages.TryGetValue(chatId, out var Id) && Id.Count > 0) return Id.Peek().id;
+        // Инициализация клиента.
+        var me = await botClient.GetMe();
+        Console.WriteLine($"{DateTime.Now:T} SERVER: Бот {me.Username} успешно запущен.");
 
-            return 0;
-        }
-    }
+        /*
+        Настройка получаемых типов сообщений, от сообщений до вступления в группу различных пользователей.
 
-    // Основной класс бота.
-    public class Bot {
-        private readonly ITelegramBotClient _botClient;
-
-        private readonly ReceiverOptions _receiverOptions;
-
-        public Bot(_AppSettings.Settings config) {
-            _botClient = new TelegramBotClient(config.GetToken());
-            _receiverOptions = new ReceiverOptions();
-        }
-
-        // Обработка сообщений.
-        public class UpdateHandler {
-            private readonly ITelegramBotClient _botClient;
-
-            private ConversationContext _context;
-
-            public UpdateHandler(ITelegramBotClient botClient, ConversationContext context) {
-                _botClient = botClient;
-                _context = context;
+        Важное уточнение, добавляя сюда новый тип обработки, необходимо его настраивать выше в UpdateHandler.
+        */
+        var receiverOptions = new ReceiverOptions {
+            AllowedUpdates = new[] {
+                UpdateType.Message,
+                UpdateType.CallbackQuery,
+                UpdateType.MessageReaction,
+                UpdateType.InlineQuery
             }
+        };
 
-            public async Task HandleUpdateAsync(ITelegramBotClient botClient,Update update, CancellationToken cancellationToken) {
-                // Место под обработку сообщений.
-                try {
-                    switch(update.Type) {
-                        case UpdateType.Message:
-                            // Создание временной переменной для отправки данных в "контекст".
-                            var getData = new ConversationContext.dataContext() {
-                                text = update.Message.Text,
-                                id = update.Message.MessageId
-                            };
-                            
-                            _context.PushContext(
-                                chatId: update.Message.From.Id,
-                                data: getData
-                            );
-
-                            await HandleMessageAsync(update.Message);
-                            break;
-                        case UpdateType.CallbackQuery:
-                            await HandleCallbackQueryAsync(update.CallbackQuery);
-                            break;
-                    }
-                } catch (Exception ex) {
-                    await HandleErrorAsync(botClient, ex, cancellationToken);
-                }
-            }
-
-            private async Task HandleCallbackQueryAsync(CallbackQuery callbackQuery) {
-                var aboutBot = new AboutBot(_botClient);
-                
-                Console.WriteLine($"{DateTime.Now:T} {callbackQuery.From.Username} PRESS BUTTOM {callbackQuery.Data}");
-
-                switch(callbackQuery.Data) {
-                    case "About":
-                        // Удаление последнего сообщения.
-                        await _botClient.DeleteMessage(
-                            chatId: callbackQuery.From.Id,
-                            messageId: _context.PopIdMessage(callbackQuery.From.Id)
-                        );
-
-                        await aboutBot.HandleAboutCommandAsync(callbackQuery);
-                        break;
-                }
-            }
-
-            private async Task HandleMessageAsync(Message message) {
-                var commandHandler = new CommandHandler(_botClient, message);
-                var setBotMenu = new SetBotMenu();
-
-                await setBotMenu.defaultMenu(_botClient, message);
-                
-                Console.WriteLine($"{DateTime.Now:T} FROM {message.From.Username}: {message.Text}");
-
-                if(message.Text.StartsWith("/")) {
-                    await commandHandler.HandleCommand(message);
-                    return;
-                } else { // Эхо бот
-                    await _botClient.SendMessage( 
-                        chatId: message.From.Id,
-                        text: $"Я не понимаю данный набор слов."
-                    );
-                }
-            }
-
-            public async Task HandleErrorAsync(ITelegramBotClient botClient,Exception exception, CancellationToken cancellationToken) {
-                var ErrorMessage = exception switch {
-                    ApiRequestException apiRequestException
-                        => $"Telegram API Error:\n{apiRequestException.ErrorCode}\n{apiRequestException.Message}",
-
-                    _ => exception.ToString()
-                };
-
-                await Task.Run(() => { Console.WriteLine($"{DateTime.Now:T} SERVER: {ErrorMessage}"); });
-
-                // if(exception is ApiRequestException apiException && apiException.ErrorCode == 429) {
-                //       await HandleRareLimiting(apiException);
-                // }
-            }
-        }
-
-        static async Task Main() {
-            /*Во многих статьях не указывается это. 
-            Есть такая проблемма, что везде нужно использовать .GetMeAsync
-            Но с какой то версией, этот метод убрали. Теперь только .GetMe
-            */
-            var appSettings = new _AppSettings.Settings();
-            var context = new ConversationContext();
-
-            /*Асинхронный метод молучения данных из файла настройки, лежаший в корне приложения.
-            Токен точно также может будет задавать как через файл настройки, так и если не будет токена,
-            можно реализовать запрос токена через консоль.
-            */
-            
-
-            // Инициализация клиента.
-            using var cts = new CancellationTokenSource();
-            var botClient = new TelegramBotClient(appSettings.GetToken());
-            var updateHandler = new UpdateHandler(botClient, context);
-            var menuButtom = new SetBotMenu();
-
-            var me = await botClient.GetMe();
-            Console.WriteLine($"{DateTime.Now:T} SERVER: Бот {me.Username} успешно запущен.");
-
-            // Настройка обработчиков сообщений.
-            var receiverOptions = new ReceiverOptions {
-                AllowedUpdates = new[] {
-                    UpdateType.Message,
-                    UpdateType.CallbackQuery,
-                    UpdateType.InlineQuery
-                }
-            };
-
-            // Приём обновлений.
-            await botClient.ReceiveAsync(
+        /*
+        Асинхронный метод молучения данных из файла настройки, лежаший в корне приложения.
+        Токен точно также может будет задавать как через файл настройки, так и если не будет токена,
+        можно реализовать запрос токена через консоль.
+        */
+        await Task.WhenAll(     // Выполняем сразу две операции - здесь выполняем чтение команд с консоли.
+            botClient.ReceiveAsync(
                 updateHandler.HandleUpdateAsync,
                 updateHandler.HandleErrorAsync,
                 receiverOptions,
                 cancellationToken: cts.Token
-            );
-        }
+            ), 
+            Task.Run(() => {    // Выполняем ввод команд с консоли.
+                while(true) {
+                    string console = Convert.ToString(Console.ReadLine());
+                    
+                    if(!string.IsNullOrEmpty(console) && console.StartsWith('/')) { // Если введенная строка начинается со слеша, то выполняем команды согласно контексту введенного сообщения.
+                        /* 
+                        Делис введенную строку на две составляющие: 
+                        1. Команда пользователя
+                        2. Атрибут
+
+                        Атрибут может быть как имя пользователя, так и дополнительная надстрока.
+                        */
+                        string[] console_text = console.Split(' ', '\n');
+                        
+                        switch(console_text[0]){
+                            case "/admin":
+                                if(console_text.Length > 1) staff.Give(console_text[1], console_text[0].Split('/')[1]);
+                                else Console.WriteLine($"{DateTime.Now:T} SERVER: Неверно введена команда. Введите следующим образом: /admin username");
+
+                                break;
+                            case "/moderator":
+                                if(console_text.Length > 1) staff.Give(console_text[1], console_text[0].Split('/')[1]);
+                                else Console.WriteLine($"{DateTime.Now:T} SERVER: Неверно введена команда. Введите следующим образом: /moderator username");
+
+                                break;
+                            case "/revoke":
+                                if(console_text.Length > 1) staff.Revoke(console_text[1]);
+                                else Console.WriteLine($"{DateTime.Now:T} SERVER: Неверно введена команда. Введите следующим образом: /revoke username");
+
+                                break;
+                            case "/update":
+                                if(console_text.Length > 1) {
+                                    switch(console_text[1]){
+                                        case "command":
+                                            _botcommands.Read();
+
+                                            Console.WriteLine($"{DateTime.Now:T} SERVER: Данные команд обновлены.");
+
+                                            break;
+                                    }
+                                } else Console.WriteLine($"{DateTime.Now:T} SERVER: Неверно выбраны данные для обновления!\nДля обновления доступны следующие данные:\n1. Команды пользователей - command");
+            
+                                break;
+                            default: 
+                                Console.WriteLine($"{DateTime.Now:T} SERVER: Команда не обнаружена");
+                                break;
+                        }
+                    } else {
+                        Console.WriteLine($"{DateTime.Now:T} SERVER: Команда не обнаружена");
+                    }
+                }
+            })
+        );
     }
 }
