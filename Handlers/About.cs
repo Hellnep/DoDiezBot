@@ -1,4 +1,7 @@
 using Telegram.Bot;
+using Telegram.Bot.Types.Enums;
+using Telegram.Bot.Types.ReplyMarkups;
+using Telegram.Bot.Types;
 public class About {
     private ITelegramBotClient _botClient;
 
@@ -6,10 +9,20 @@ public class About {
         _botClient = botClient;
     }
 
-    public async Task HandleAboutCommandAsync(long id, string name) {
+    public async Task HandleAboutCommandAsync(Message message) {
+        var ink = new InlineKeyboardMarkup(
+            new[] {
+                InlineKeyboardButton.WithCallbackData("О нас", "About")
+            }
+        );
+
+        var answer = new Answer.Answer();
+
         await _botClient.SendMessage(
-            chatId: id,  
-            text: "Наша задача строиться на создание различных телеграм ботов, под каждого нашего клиента"
+            chatId: message.From.Id,  
+            text: answer.Get("About"),
+            replyMarkup: ink,
+            parseMode: ParseMode.Markdown
         );
     }
 }

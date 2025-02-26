@@ -1,6 +1,7 @@
 ﻿using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types.Enums;
+using ConversationContext;
 
 /*
 Основной класс бота, содержащий запуск программы, создание и проверка нужных папок,
@@ -34,7 +35,7 @@ public class Program {
         var settings = new Settings.Get();                                  // Настроек бота.
         var botClient = new TelegramBotClient(settings.Token());            // Самого Бота.
         var staff = new Staff();                                            // Переменной хранящей администрацию и модерацию.
-        var context = new ConversationContext.ConversationContext();        // Контекст сообщений.
+        var context = new ContextMessage();                                 // Контекст сообщений.
         var updateHandler = new UpdateHandler(botClient, context, staff);   // Обработчик сообщений.
         
         // Инициализация клиента.
@@ -51,7 +52,7 @@ public class Program {
                 UpdateType.Message,
                 UpdateType.CallbackQuery,
                 UpdateType.MessageReaction,
-                UpdateType.InlineQuery
+                UpdateType.InlineQuery,
             }
         };
 

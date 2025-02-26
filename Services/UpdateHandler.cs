@@ -4,8 +4,6 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using ConversationContext;
 using Telegram.Bot.Types.ReplyMarkups;
-using System.Net;
-using Telegram.Bot.Args;
 
 /*
 Выполнение обработки сообщений, в зависимости от типа сообщения.
@@ -22,10 +20,10 @@ public class UpdateHandler {
     
     private readonly Staff _staff;
 
-    private ConversationContext.ConversationContext _context;
+    private ContextMessage _context;
 
     // Инициализация переменных. 
-    public UpdateHandler(ITelegramBotClient botClient, ConversationContext.ConversationContext context, Staff staff) {
+    public UpdateHandler(ITelegramBotClient? botClient, ContextMessage? context, Staff staff) {
         _botClient = botClient;
         _context = context;
         _staff = staff;
@@ -36,12 +34,12 @@ public class UpdateHandler {
     Асинхронная функция обновления состояния различных параметров бота.
     Для большей гибкости, предполагается в будушем использовать перегрузки. 
     */
-    private async Task CasheUpdateAsync(long userId, string? username, int messageId, string? messageText) {
-        Customers.Customers _customer = new Customers.Customers();
+    private async Task CasheUpdateAsync(long userId, string userName, int messageId, string? messageText) {
+         Customers.Customers _customer = new Customers.Customers();
 
         await Task.Run(() => {
             _botcommands.Set(userId, _staff.WhichAccess(userId));
-            _customer.Write(userId, username);
+            _customer.Write(userId, userName);
             _context.PushContext(
                 chatId: userId,
                 new MessageInfo {
@@ -61,7 +59,7 @@ public class UpdateHandler {
                         HandleMessageAsync(update.Message),
                         CasheUpdateAsync(
                             userId: update.Message.From.Id,
-                            username: update.Message.From.Username,
+                            userName: update.Message.From.Username,
                             messageId: update.Message.Id,
                             messageText: update.Message.Text
                         )
@@ -72,7 +70,7 @@ public class UpdateHandler {
                         HandleCallbackQueryAsync(update.CallbackQuery),
                         CasheUpdateAsync(
                             userId: update.CallbackQuery.From.Id,
-                            username: update.CallbackQuery.From.Username,
+                            userName: update.CallbackQuery.From.Username,
                             messageId: update.CallbackQuery.Message.Id,
                             messageText: update.CallbackQuery.Id
                         )
@@ -83,7 +81,7 @@ public class UpdateHandler {
                         HandleMessageReactionAsync(update.MessageReaction),
                         CasheUpdateAsync(
                             userId: update.MessageReaction.User.Id,
-                            username: update.MessageReaction.User.Username,
+                            userName: update.MessageReaction.User.Username,
                             messageId: update.MessageReaction.MessageId,
                             messageText: null
                         )
@@ -112,17 +110,9 @@ public class UpdateHandler {
             case "About":
                 // Обработка получения нажатия на кнопку. 
                 await Task.WhenAll(
-                    _botClient.DeleteMessage(   // Удаление последнего сообщения.
-                        chatId: callbackQuery.From.Id,
-                        messageId: _context.PopMessageId(callbackQuery.From.Id)
-                    ),
-                    _botClient.AnswerCallbackQuery(
-                        callbackQueryId: callbackQuery.Id
-                    ),
-                    about.HandleAboutCommandAsync(
-                        id: callbackQuery.From.Id,
-                        name: callbackQuery.From.Username
-                    )
+                    /*
+                    Обработка в многопотоке функционала.
+                    */                      
                 );
                 break;
         }
@@ -147,7 +137,7 @@ public class UpdateHandler {
             await commandHandler.HandleCommand(message);
             return;
         } else {
-            if(!(message.Text.ToString() == _context.PeekMessageText(message.From.Id))) {
+            if(message.Text.ToString() == _context.PeekMessageText(message.From.Id)) {
                 await _botClient.SendMessage(
                     chatId: message.From.Id,
                     text: answer.Get(message.Text),

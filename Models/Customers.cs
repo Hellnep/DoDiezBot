@@ -30,8 +30,11 @@ namespace Customers {
 
     // Данные записываемые как информация о пользователе. 
     public class About {
-        public string? Nickname { get; set;}
-        public Access Access { get; set; }  // Права пользователя, хранящиеся в виде цифр.
+        public string? Nickname { get; set; }   // Имя пользователя.
+
+        public bool Notification { get; set; }  // Уведомление пользователя.
+        
+        public Access Access { get; set; }      // Права пользователя, хранящиеся в виде цифр.
     }
 
     // Класс функций.

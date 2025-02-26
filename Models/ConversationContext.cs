@@ -14,11 +14,11 @@ namespace ConversationContext {
         public int id { get; set; }
     }
     
-    public class ConversationContext {
+    public class ContextMessage {
         private readonly Dictionary<long, Stack<MessageInfo>> messageId;
 
         // Инициализируем переменную.
-        public ConversationContext() {
+        public ContextMessage() {
             messageId = new Dictionary<long, Stack<MessageInfo>>();
         }
 

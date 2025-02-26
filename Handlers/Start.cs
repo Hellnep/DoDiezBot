@@ -1,6 +1,7 @@
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
+using Telegram.Bot.Types.Enums;
 
 public class Start {
     private ITelegramBotClient _botClient;
@@ -37,7 +38,7 @@ public class Start {
             chatId: message.Chat.Id, 
             text: $"Приветствую {message.From.FirstName}!\nЯ бот созданный командой по разработке: Название будет потом. Давай же с чего нибудь да начнём же!\nЗадавай свой вопрос.",
             replyMarkup: rpk,
-            parseMode: Telegram.Bot.Types.Enums.ParseMode.Markdown  // Подключение стиль форматирования текста.
+            parseMode: ParseMode.Markdown  // Подключение стиль форматирования текста.
         );
     }
 }

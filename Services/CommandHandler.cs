@@ -22,7 +22,7 @@ public class CommandHandler {
             default: 
                 _commands = new Dictionary<string, Func<Message, Task>> {
                     { "/start", start.HandleStartCommand },
-                    // { "/about", _AboutBot.HandleAboutCommand },
+                    { "/about", about.HandleAboutCommandAsync },
                     // { "/settings", HandleSettingsCommand },
                 };
                 break;
