@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
-using Customers;
+using Users;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 

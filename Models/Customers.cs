@@ -3,7 +3,6 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Unicode;
-using Telegram.Bot.Types;
 
 /*
 Работа с базой данных пользователей. Данная база должна хранить минимум информации о пользователей.
@@ -22,7 +21,7 @@ using Telegram.Bot.Types;
 переменной, так и в самом файле. А так же, меняется там, где была инициализирована переменная.
 */ 
 
-namespace Customers {
+namespace Users {
     // Список прав пользователей.
     public enum Access {
         Customer,
@@ -58,9 +57,7 @@ namespace Customers {
         string fileName = @$"{Program.directoryInfo}\Data\users.json";
 
         // Вызов функции, для создания переменных. 
-        public Customers() {
-            Read(); 
-        }
+        public Customers() { Read(); }
 
         // Запись данных в файл.
         public void Write() {
@@ -100,7 +97,7 @@ namespace Customers {
                     customers.Add(userId, new About { Nickname = username, Access = Access.Customer, Groups = new List<long> { chatId } });
                 } else if(customers.ContainsKey(userId) && customers[userId].Groups == null) {              // Проверка на существование у пользователя список групп.
                     customers[userId].Groups = new List<long>{ chatId };                                    // Создание нового массива групп для конкретного пользователя.
-                } else if(customers.ContainsKey(userId) && customers[userId].Groups.Contains(chatId)) {     // Проверка на существование конкретной группы у пользователя.
+                } else if(customers.ContainsKey(userId) && !customers[userId].Groups.Contains(chatId)) {     // Проверка на существование конкретной группы у пользователя.
                     customers[userId].Groups.Add(chatId);                                                   // Добавление в текущий массив, новой группы.
                 }
 
@@ -167,6 +164,16 @@ namespace Customers {
                 } catch(Exception ex) {
                     Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
                 }
+            }
+        }
+
+        public class Information : Customers {
+            public List<long> Groups(long userId) {
+                foreach(var customer in customers) {
+                    if(customer.Key == userId && customer.Value.Groups != null) return customer.Value.Groups;
+                }
+
+                return null;
             }
         }
     }

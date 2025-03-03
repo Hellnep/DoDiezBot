@@ -1,4 +1,4 @@
-using Customers;
+using Users;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -12,7 +12,6 @@ using Telegram.Bot.Types.Enums;
 public class CommandHandler {
     private readonly Dictionary<string, Func<Message, Task>> _commands;
 
-    
     public CommandHandler(in ITelegramBotClient botClient, in Message message, Access access) {
         // Сравнение полученных прав и предоставление им определенных команд.
         switch(message.Chat.Type) {
@@ -22,7 +21,7 @@ public class CommandHandler {
                     _commands = new Dictionary<string, Func<Message, Task>> {
                         { "/start", new Start(botClient).HandleStartCommand },
                         { "/about", new About(botClient).HandleAboutCommandAsync },
-                        // { "/groups", HandleSettingsCommand },
+                        { "/groups", new MyGroups(botClient).HandleMyGroupsCommand },
                     };
                     break;
                 case Access.Administrator:

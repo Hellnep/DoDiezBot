@@ -39,7 +39,7 @@ public class UpdateHandler {
     Для большей гибкости, предполагается в будушем использовать перегрузки. 
     */
     private async Task CasheUpdateAsync(Update update) {
-        Customers.Customers _customer = new Customers.Customers();
+        Users.Customers _customer = new Users.Customers();
 
         await Task.Run(() => {
             _botcommands.Set(update.Message.From.Id, _staff.WhichAccess(update.Message.From.Id));

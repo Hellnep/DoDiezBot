@@ -12,8 +12,8 @@ namespace Groups {
         public List<long> Users { get; set; }
     }
     
-    public class Group() {
-        private Dictionary<long, Description>? _groups = new Dictionary<long, Description>();
+    public class Group {
+        public Dictionary<long, Description>? groups = new Dictionary<long, Description>();
 
         private string fileName = @$"{Program.directoryInfo}\Data\groups.json";
 
@@ -22,10 +22,12 @@ namespace Groups {
             Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
         };
 
+        public Group() { Read(); }
+
         public void Write(in Message message) {
             try {
-                if(message.Chat.Type == ChatType.Group && !_groups.ContainsKey(message.Chat.Id)) {
-                    _groups.Add(
+                if(message.Chat.Type == ChatType.Group && !groups.ContainsKey(message.Chat.Id)) {
+                    groups.Add(
                         message.Chat.Id,
                         new Description {
                             Title = message.Chat.Title,
@@ -34,12 +36,12 @@ namespace Groups {
                             }
                         }
                     );
-                } else if(message.Chat.Type == ChatType.Group && _groups.ContainsKey(message.From.Id) && !_groups[message.Chat.Id].Users.Contains(message.From.Id)) {
-                    _groups[message.From.Id].Users.Add(message.From.Id);
+                } else if(message.Chat.Type == ChatType.Group && groups.ContainsKey(message.From.Id) && !groups[message.Chat.Id].Users.Contains(message.From.Id)) {
+                    groups[message.From.Id].Users.Add(message.From.Id);
                 }
 
                 using(var fileWrite = File.OpenWrite(fileName)) {   // Записываем данные в файл.
-                    string jsonSerializer = JsonSerializer.Serialize(_groups, options);
+                    string jsonSerializer = JsonSerializer.Serialize(groups, options);
                     byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonSerializer);
 
                     fileWrite.Write(jsonBytes, 0, jsonBytes.Length);
@@ -53,12 +55,12 @@ namespace Groups {
             try {
                 if(!File.Exists(fileName)) {
                     using(var fileStream = new FileStream(fileName, FileMode.OpenOrCreate)) {
-                        JsonSerializer.Serialize(fileStream, _groups, options);
+                        JsonSerializer.Serialize(fileStream, groups, options);
                     }
                 } else {
                     using(var fileRead = File.OpenRead(fileName)) {
                         using(var streamReader = new StreamReader(fileRead)) {
-                            _groups = JsonSerializer.Deserialize<Dictionary<long, Description>>(streamReader.ReadToEnd(), options);
+                            groups = JsonSerializer.Deserialize<Dictionary<long, Description>>(streamReader.ReadToEnd(), options);
                         }
                     }
                 }
