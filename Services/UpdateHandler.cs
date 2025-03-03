@@ -4,6 +4,7 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using ConversationContext;
 using Telegram.Bot.Types.ReplyMarkups;
+using Groups;
 
 /*
 Выполнение обработки сообщений, в зависимости от типа сообщения.
@@ -20,13 +21,16 @@ public class UpdateHandler {
     
     private readonly Staff _staff;
 
+    private readonly Group _groups;
+
     private ContextMessage _context;
 
     // Инициализация переменных. 
-    public UpdateHandler(ITelegramBotClient? botClient, ContextMessage? context, Staff staff) {
+    public UpdateHandler(ITelegramBotClient? botClient, ContextMessage? context, Staff staff, Group groups) {
         _botClient = botClient;
         _context = context;
         _staff = staff;
+        _groups = groups;
         _botcommands = new Commands(botClient);
     }
 
@@ -34,17 +38,27 @@ public class UpdateHandler {
     Асинхронная функция обновления состояния различных параметров бота.
     Для большей гибкости, предполагается в будушем использовать перегрузки. 
     */
-    private async Task CasheUpdateAsync(long userId, string userName, int messageId, string? messageText) {
-         Customers.Customers _customer = new Customers.Customers();
+    private async Task CasheUpdateAsync(Update update) {
+        Customers.Customers _customer = new Customers.Customers();
 
         await Task.Run(() => {
-            _botcommands.Set(userId, _staff.WhichAccess(userId));
-            _customer.Write(userId, userName);
+            _botcommands.Set(update.Message.From.Id, _staff.WhichAccess(update.Message.From.Id));
+            switch(update.Message.Chat.Type) {
+                case ChatType.Private:
+                    _customer.Write(update.Message.From.Id, update.Message.From.Username);
+
+                    break;
+                case ChatType.Group:
+                    _customer.Write(update.Message.From.Id, update.Message.From.Username, update.Message.Chat.Id);
+                    
+                    break;
+            }
+            _groups.Write(update.Message);
             _context.PushContext(
-                chatId: userId,
+                chatId: update.Message.From.Id,
                 new MessageInfo {
-                    message = messageText,
-                    id = messageId
+                    message = update.Message.Text,
+                    id = update.Message.Id
                 }
             );
         });
@@ -57,34 +71,19 @@ public class UpdateHandler {
                 case UpdateType.Message:
                     await Task.WhenAll (
                         HandleMessageAsync(update.Message),
-                        CasheUpdateAsync(
-                            userId: update.Message.From.Id,
-                            userName: update.Message.From.Username,
-                            messageId: update.Message.Id,
-                            messageText: update.Message.Text
-                        )
+                        CasheUpdateAsync(update)
                     );
                     break;
                 case UpdateType.CallbackQuery:
                     await Task.WhenAll(
                         HandleCallbackQueryAsync(update.CallbackQuery),
-                        CasheUpdateAsync(
-                            userId: update.CallbackQuery.From.Id,
-                            userName: update.CallbackQuery.From.Username,
-                            messageId: update.CallbackQuery.Message.Id,
-                            messageText: update.CallbackQuery.Id
-                        )
+                        CasheUpdateAsync(update)
                     );
                     break;
                 case UpdateType.MessageReaction:
                     await Task.WhenAll(
                         HandleMessageReactionAsync(update.MessageReaction),
-                        CasheUpdateAsync(
-                            userId: update.MessageReaction.User.Id,
-                            userName: update.MessageReaction.User.Username,
-                            messageId: update.MessageReaction.MessageId,
-                            messageText: null
-                        )
+                        CasheUpdateAsync(update)
                     );
                     break;
             }

@@ -1,7 +1,9 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Unicode;
+using Telegram.Bot.Types;
 
 /*
 Работа с базой данных пользователей. Данная база должна хранить минимум информации о пользователей.
@@ -35,6 +37,8 @@ namespace Customers {
         public bool Notification { get; set; }  // Уведомление пользователя.
         
         public Access Access { get; set; }      // Права пользователя, хранящиеся в виде цифр.
+
+        public List<long> Groups { get; set; }  // Группы пользователя.
     }
 
     // Класс функций.
@@ -46,7 +50,8 @@ namespace Customers {
 
         private readonly JsonSerializerOptions options = new JsonSerializerOptions {       // Инициализация переменной, хранящей в себе настройки для json конвертации.
             WriteIndented = true,
-            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
+            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
         // Ссылка на место хранения файла. 
@@ -72,9 +77,32 @@ namespace Customers {
         }
 
         // Перезагрука функции записи, с дополнительными свойствами. 
-        public void Write(long userId, string? username) {
+        public void Write(long userId, string username) {
             try {
                 if(!customers.ContainsKey(userId)) customers.Add(userId, new About { Nickname = username, Access = Access.Customer });
+
+                using(var fileWrite = File.OpenWrite(fileName)) {   // Записываем данные в файл.
+                    string jsonSerializer = JsonSerializer.Serialize(customers, options);
+                    byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonSerializer);
+
+                    fileWrite.Write(jsonBytes, 0, jsonBytes.Length);
+                }
+            } catch(Exception ex) {
+                Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
+            }
+        }
+
+        // Перезагрука функции записи, с дополнительными свойствами. В данном случае, доп. свойства эта id чата группы.
+        public void Write(long userId, string username, long chatId) {
+            try {
+                // Проверка на содержание пользователя в файле.
+                if(!customers.ContainsKey(userId)) { 
+                    customers.Add(userId, new About { Nickname = username, Access = Access.Customer, Groups = new List<long> { chatId } });
+                } else if(customers.ContainsKey(userId) && customers[userId].Groups == null) {              // Проверка на существование у пользователя список групп.
+                    customers[userId].Groups = new List<long>{ chatId };                                    // Создание нового массива групп для конкретного пользователя.
+                } else if(customers.ContainsKey(userId) && customers[userId].Groups.Contains(chatId)) {     // Проверка на существование конкретной группы у пользователя.
+                    customers[userId].Groups.Add(chatId);                                                   // Добавление в текущий массив, новой группы.
+                }
 
                 using(var fileWrite = File.OpenWrite(fileName)) {   // Записываем данные в файл.
                     string jsonSerializer = JsonSerializer.Serialize(customers, options);

@@ -6,7 +6,7 @@ using Telegram.Bot.Types.Enums;
 public class Start {
     private ITelegramBotClient _botClient;
 
-    public Start(ref ITelegramBotClient botClient) {
+    public Start(in ITelegramBotClient botClient) {
         _botClient = botClient;
     }
     public async Task HandleStartCommand(Message message) {

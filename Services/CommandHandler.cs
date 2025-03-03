@@ -13,28 +13,47 @@ public class CommandHandler {
     private readonly Dictionary<string, Func<Message, Task>> _commands;
 
     
-    public CommandHandler(ref ITelegramBotClient botClient, ref Message message, Access access) {
-        // Обработка команд.
-        var start = new Start(ref botClient);
-        var about = new About(ref botClient);
-        
+    public CommandHandler(in ITelegramBotClient botClient, in Message message, Access access) {
         // Сравнение полученных прав и предоставление им определенных команд.
-        switch(access) {
-            default: 
-                _commands = new Dictionary<string, Func<Message, Task>> {
-                    { "/start", start.HandleStartCommand },
-                    { "/about", about.HandleAboutCommandAsync },
-                    // { "/settings", HandleSettingsCommand },
-                };
+        switch(message.Chat.Type) {
+            case ChatType.Private:
+                switch(access) {
+                default: 
+                    _commands = new Dictionary<string, Func<Message, Task>> {
+                        { "/start", new Start(botClient).HandleStartCommand },
+                        { "/about", new About(botClient).HandleAboutCommandAsync },
+                        // { "/groups", HandleSettingsCommand },
+                    };
+                    break;
+                case Access.Administrator:
+                    _commands = new Dictionary<string, Func<Message, Task>> {
+                        // { "/start", _StartCommand.HandleStartCommand },
+                        // { "/about", _AboutBot.HandleAboutCommand },
+                        // { "/settings", HandleSettingsCommand },
+                    };
+                    break;
+                }
                 break;
-            case Access.Administrator:
-                _commands = new Dictionary<string, Func<Message, Task>> {
-                    // { "/start", _StartCommand.HandleStartCommand },
-                    // { "/about", _AboutBot.HandleAboutCommand },
-                    // { "/settings", HandleSettingsCommand },
-                };
+            case ChatType.Group:
+            switch(access) {
+                default: 
+                    _commands = new Dictionary<string, Func<Message, Task>> {
+                        { "/start", new Start(botClient).HandleStartCommand },
+                        { "/about", new About(botClient).HandleAboutCommandAsync },
+                        // { "/settings", HandleSettingsCommand },
+                    };
+                    break;
+                case Access.Administrator:
+                    _commands = new Dictionary<string, Func<Message, Task>> {
+                        // { "/start", _StartCommand.HandleStartCommand },
+                        // { "/about", _AboutBot.HandleAboutCommand },
+                        // { "/settings", HandleSettingsCommand },
+                    };
+                    break;
+                }
                 break;
         }
+        
     }
     public async Task HandleCommand(Message message) {
         string command = message.Text.Split(' ')[0].ToLower();
@@ -45,14 +64,14 @@ public class CommandHandler {
         */
         switch(message.Chat.Type) {
             case ChatType.Private:
-                if(_commands.TryGetValue(command, out var handler)) {
-                    await handler(message);
+                if(_commands.TryGetValue(command, out var hanlde_private)) {
+                    await hanlde_private(message);
                 }
                 break;
             case ChatType.Group:
                 string command_group = command.Split('@')[0].ToLower();
-                if(_commands.TryGetValue(command_group, out var handle)) {
-                    await handle(message);
+                if(_commands.TryGetValue(command_group, out var handle_group)) {
+                    await handle_group(message);
                 }
                 break;
         }

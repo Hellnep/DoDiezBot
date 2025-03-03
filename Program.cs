@@ -35,8 +35,9 @@ public class Program {
         var settings = new Settings.Get();                                  // Настроек бота.
         var botClient = new TelegramBotClient(settings.Token());            // Самого Бота.
         var staff = new Staff();                                            // Переменной хранящей администрацию и модерацию.
+        var groups = new Groups.Group();
         var context = new ContextMessage();                                 // Контекст сообщений.
-        var updateHandler = new UpdateHandler(botClient, context, staff);   // Обработчик сообщений.
+        var updateHandler = new UpdateHandler(botClient, context, staff, groups);   // Обработчик сообщений.
         
         // Инициализация клиента.
         var me = await botClient.GetMe();

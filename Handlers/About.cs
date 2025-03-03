@@ -5,7 +5,7 @@ using Telegram.Bot.Types;
 public class About {
     private ITelegramBotClient _botClient;
 
-    public About(ref ITelegramBotClient botClient) {
+    public About(in ITelegramBotClient botClient) {
         _botClient = botClient;
     }
 
