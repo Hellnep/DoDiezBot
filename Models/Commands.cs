@@ -5,6 +5,7 @@ using System.Text.Unicode;
 using Users;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using Telegram.Bot.Types.Enums;
 
 /*
 Выполнение синхронизации ролей и подсказок команд пользователей.
@@ -14,9 +15,26 @@ using Telegram.Bot.Types;
 проводит чтение файла, и с записью информации с файла в глобальную переменную.
 
 В последующем, эта переменная используется для установки команд пользователям в зависимости от их уровня доступа.
+
+Обязательно так же, стоит учитывать, что если определенного типа команд относящихся к какой либо группе команд, не будет в файле,
+произойдёт ошибка. Заранее лучше позаботиться об инициализации команд для каждой группы.
 */
 
 public class Commands {
+    /*
+    Поскольку Dictionary не может принять в качестве ключа перечисление Telegram.Bot.Types.Enums.ChatType,
+    используется "копия" типов чата.
+    */ 
+    public enum TypeChat {
+        Private,
+
+        Group,
+
+        Channel,
+
+        Supergroup
+    }
+
     // Объявление глобальных переменных.
     private readonly JsonSerializerOptions options = new JsonSerializerOptions {
         WriteIndented = true,
@@ -29,7 +47,7 @@ public class Commands {
     // Инициализация списка прав, для последующей с ней работы. 
     private string fileName = @$"{Program.directoryInfo}\Data\command.json";
 
-    public Dictionary<Access, List<BotCommand>>? allCommands = new Dictionary<Access, List<BotCommand>>{};
+    public Dictionary<TypeChat, Dictionary<Access, List<BotCommand>>>? allCommands = new Dictionary<TypeChat, Dictionary<Access, List<BotCommand>>>{};
 
     // Инициализация класса, и глобальных переменных
     public Commands(ITelegramBotClient _botClient) {
@@ -37,28 +55,72 @@ public class Commands {
 
         Read();         // Предварительное чтение данных из файла.
 
-        if(!allCommands.ContainsKey(Access.Customer)) { // Если первоначальная команда не найдена, бот создаёт свою собственную.
-            allCommands[Access.Customer] = new List<BotCommand> {
-                new BotCommand{
-                    Command = "/start",
-                    Description = "Начало общения"
-                }
-            };
+        if(!allCommands.ContainsKey(TypeChat.Private)) {
+            allCommands.Add(TypeChat.Private, new Dictionary<Access, List<BotCommand>> {});
 
-            Write();    // Запись данных в файл.
+            if(!allCommands[TypeChat.Private].ContainsKey(Access.Customer)) {
+                allCommands[TypeChat.Private].Add(Access.Customer, new List<BotCommand> {
+                    new BotCommand {
+                        Command = "/start",
+                        Description = "Начало общения!"
+                    }, 
+                    new BotCommand {
+                        Command = "/groups",
+                        Description = "Общие группы"
+                    }
+                });
+            }     
         }
+
+        if(!allCommands.ContainsKey(TypeChat.Group)) {
+            allCommands.Add(TypeChat.Group, new Dictionary<Access, List<BotCommand>> {});
+
+            if(!allCommands[TypeChat.Group].ContainsKey(Access.Customer)) {
+                allCommands[TypeChat.Group].Add(Access.Customer, new List<BotCommand> {
+                    new BotCommand {
+                        Command = "/start",
+                        Description = "Начало общения!"
+                    } 
+                });
+            }     
+        }
+
+        Write();    // Запись данных в файл.
     }
 
     // Установка команд для пользователя по его ID. 
-    public void Set(long userId, Access access) {
+    public void Set(long userId, in ChatType chatType ,in Access access) {
         var parametrs = new BotCommandScopeChat {
             ChatId = userId
         };
 
-        botClient.SetMyCommands(
-            commands: allCommands[access], 
-            scope: parametrs
-        );
+        switch(chatType) {
+            case ChatType.Private:
+                botClient.SetMyCommands(
+                    commands: allCommands[TypeChat.Private][access], 
+                    scope: parametrs
+                );
+                break;
+            case ChatType.Group:
+                botClient.SetMyCommands(
+                    commands: allCommands[TypeChat.Group][access], 
+                    scope: parametrs
+                );
+                break;
+            case ChatType.Channel:
+                botClient.SetMyCommands(
+                    commands: allCommands[TypeChat.Channel][access], 
+                    scope: parametrs
+                );
+                break;
+            case ChatType.Supergroup:
+                botClient.SetMyCommands(
+                    commands: allCommands[TypeChat.Supergroup][access], 
+                    scope: parametrs
+                );
+                break;
+        }
+        
     }
 
     // Запись данных в файл.
@@ -85,7 +147,7 @@ public class Commands {
             } else {
                 using(var fileRead = File.OpenRead(fileName)) {
                     using(var streamReader = new StreamReader(fileRead)) {
-                        allCommands = JsonSerializer.Deserialize<Dictionary<Access, List<BotCommand>>>(streamReader.ReadToEnd(), options);
+                        allCommands = JsonSerializer.Deserialize<Dictionary<TypeChat, Dictionary<Access, List<BotCommand>>>>(streamReader.ReadToEnd(), options);
                     }
                 }
             }

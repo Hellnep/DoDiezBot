@@ -42,7 +42,8 @@ public class UpdateHandler {
         Users.Customers _customer = new Users.Customers();
 
         await Task.Run(() => {
-            _botcommands.Set(update.Message.From.Id, _staff.WhichAccess(update.Message.From.Id));
+            _botcommands.Set(update.Message.Chat.Id, update.Message.Chat.Type, _staff.WhichAccess(update.Message.From.Id));
+
             switch(update.Message.Chat.Type) {
                 case ChatType.Private:
                     _customer.Write(update.Message.From.Id, update.Message.From.Username);

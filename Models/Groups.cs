@@ -24,7 +24,7 @@ namespace Groups {
 
         public Group() { Read(); }
 
-        public void Write(in Message message) {
+        public void Write(Message message) {
             try {
                 if(message.Chat.Type == ChatType.Group && !groups.ContainsKey(message.Chat.Id)) {
                     groups.Add(
