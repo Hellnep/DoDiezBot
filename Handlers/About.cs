@@ -19,7 +19,7 @@ public class About {
         var answer = new Answer.Answer();
 
         await _botClient.SendMessage(
-            chatId: message.From.Id,  
+            chatId: message.Chat.Id,  
             text: answer.Get("About"),
             replyMarkup: ink,
             parseMode: ParseMode.Markdown

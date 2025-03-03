@@ -1,6 +1,7 @@
 using Customers;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using Telegram.Bot.Types.Enums;
 
 /* 
 Это пулл команд хранящиеся в боте. Как только обработчик сообщений поймёт
@@ -36,9 +37,25 @@ public class CommandHandler {
         }
     }
     public async Task HandleCommand(Message message) {
-        var command = message.Text.Split(' ')[0].ToLower();
-        if(_commands.TryGetValue(command, out var handler)) {
-            await handler(message);
+        string command = message.Text.Split(' ')[0].ToLower();
+
+        /*
+        Обработка команд в зависимости от типа чата, будь то приватный чат,
+        группа или супер группа.
+        */
+        switch(message.Chat.Type) {
+            case ChatType.Private:
+                if(_commands.TryGetValue(command, out var handler)) {
+                    await handler(message);
+                }
+                break;
+            case ChatType.Group:
+                string command_group = command.Split('@')[0].ToLower();
+                if(_commands.TryGetValue(command_group, out var handle)) {
+                    await handle(message);
+                }
+                break;
         }
+        
     }
 }

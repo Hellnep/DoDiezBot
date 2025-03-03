@@ -139,12 +139,19 @@ public class UpdateHandler {
         } else {
             if(message.Text.ToString() == _context.PeekMessageText(message.From.Id)) {
                 await _botClient.SendMessage(
-                    chatId: message.From.Id,
+                    chatId: message.Chat.Id,
                     text: answer.Get(message.Text),
+                    parseMode: ParseMode.Markdown
+                );
+            } else {
+                await _botClient.SendMessage(
+                    chatId: message.Chat.Id,
+                    text: "Не понимаю, о чём вы",
                     parseMode: ParseMode.Markdown
                 );
             }
         }
+                    
     }
 
     // Обработчик ошибок.
