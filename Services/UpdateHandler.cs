@@ -5,6 +5,11 @@ using Telegram.Bot.Types.Enums;
 using ConversationContext;
 using Telegram.Bot.Types.ReplyMarkups;
 using Groups;
+using Telegram.Bot.Extensions;
+using Microsoft.IdentityModel.Tokens;
+
+#pragma warning disable CS8602
+#pragma warning disable CS8604
 
 /*
 Выполнение обработки сообщений, в зависимости от типа сообщения.
@@ -15,7 +20,7 @@ using Groups;
 public class UpdateHandler {
     private static ITelegramBotClient _botClient;
 
-    private readonly static Answer.Answer answer = new Answer.Answer();
+    private readonly static Answer.Answer _answers = new Answer.Answer();
 
     public static Commands _botcommands;
     
@@ -28,9 +33,13 @@ public class UpdateHandler {
     // Инициализация переменных. 
     public UpdateHandler(ITelegramBotClient? botClient, ContextMessage? context, Staff staff, Group groups) {
         _botClient = botClient;
+
         _context = context;
+
         _staff = staff;
+
         _groups = groups;
+
         _botcommands = new Commands(botClient);
     }
 
@@ -42,26 +51,41 @@ public class UpdateHandler {
         Users.Customers _customer = new Users.Customers();
 
         await Task.Run(() => {
-            _botcommands.Set(update.Message.Chat.Id, update.Message.Chat.Type, _staff.WhichAccess(update.Message.From.Id));
+            switch(update.Type) {
+                case UpdateType.Message:
+                    switch(update.Message.Chat.Type) {
+                        case ChatType.Private:
+                            _customer.Write(update.Message.From.Id, update.Message.From.Username);
 
-            switch(update.Message.Chat.Type) {
-                case ChatType.Private:
-                    _customer.Write(update.Message.From.Id, update.Message.From.Username);
+                            _botcommands.Set(update.Message.Chat.Id, update.Message.Chat.Type, _staff.WhichAccess(update.Message.From.Id));
+
+                            break;
+                        case ChatType.Group:
+                            _customer.Write(update.Message.From.Id, update.Message.From.Username, update.Message.Chat.Id);
+                            
+                            break;
+                    }
+                    _groups.Write(update.Message);
 
                     break;
-                case ChatType.Group:
-                    _customer.Write(update.Message.From.Id, update.Message.From.Username, update.Message.Chat.Id);
-                    
+
+                case UpdateType.CallbackQuery:
+                    switch(update.CallbackQuery.Message.Chat.Type) {
+                        case ChatType.Private:
+                            _customer.Write(update.CallbackQuery.Message.Chat.Id, update.CallbackQuery.Message.Chat.Username);
+
+                            _botcommands.Set(update.CallbackQuery.Message.Chat.Id, update.CallbackQuery.Message.Chat.Type, _staff.WhichAccess(update.CallbackQuery.Message.Chat.Id));
+
+                            break;
+                        case ChatType.Group:
+                            _customer.Write(update.CallbackQuery.Message.Chat.Id, update.CallbackQuery.Message.Chat.Username, update.CallbackQuery.Message.Chat.Id);
+                            
+                            break;
+                    }
+                    _groups.Write(update.CallbackQuery.Message);
+
                     break;
             }
-            _groups.Write(update.Message);
-            _context.PushContext(
-                chatId: update.Message.From.Id,
-                new MessageInfo {
-                    message = update.Message.Text,
-                    id = update.Message.Id
-                }
-            );
         });
     }
 
@@ -99,22 +123,78 @@ public class UpdateHandler {
     }
 
     /*
-    При создании кнопок, необходимо указывать как сам текст в кнопке, так и *кодовое* слово.
-
-    Нажатие кнопки пользователем, отправляет кодовое слово программе и выполняет определенное действие.
+    Обработка нажатий кнопок пользователем.
     */
     private async Task HandleCallbackQueryAsync(CallbackQuery callbackQuery) {
-        var about = new About(ref _botClient);
+        
+        try {
+            switch(callbackQuery.Message.Chat.Type) {                                           // В зависимости с какого чата пришло сообщение, будет обрабатываться контекст.
+                case ChatType.Private:
+                    if(_context.PeekMessageText(callbackQuery.Message.Chat.Id) == "/groups") {  // Контекст работы с командой /groups
+                        foreach(var group in _groups.groups) {                                  // Перебираем массив групп
+                            if(group.Key.ToString() == callbackQuery.Data) {                    // Если группа совпала, с полученным сообщением
+                                if(group.Value.NotificationUpdates) {
+                                    var ink = new ReplyKeyboardMarkup() {
+                                        Keyboard = new[] {
+                                            new[] {
+                                                new KeyboardButton {
+                                                    Text = "Отключи уведомления для группы"
+                                                }
+                                            }
+                                        },
+                                        OneTimeKeyboard = true,
+                                        ResizeKeyboard = true
+                                    };
 
-        switch(callbackQuery.Data) {
-            case "About":
-                // Обработка получения нажатия на кнопку. 
-                await Task.WhenAll(
-                    /*
-                    Обработка в многопотоке функционала.
-                    */                      
-                );
-                break;
+                                    _context.PushContext(   // Сохраняем в контекст айди группы, для будущей с ней работы.
+                                        chatId: callbackQuery.Message.Chat.Id,
+                                        new MessageInfo {
+                                            message = callbackQuery.Data,
+                                            id = callbackQuery.Message.Id
+                                        }
+                                    );
+
+                                    await _botClient.SendMessage(
+                                        chatId: callbackQuery.Message.Chat.Id,
+                                        text: $"Что именно вас интересует в *{_groups.groups[Convert.ToInt64(callbackQuery.Data)].Title}*?",
+                                        replyMarkup: ink,
+                                        parseMode: ParseMode.Markdown
+                                    );
+                                } else {
+                                    var ink = new ReplyKeyboardMarkup() {
+                                        Keyboard = new[] {
+                                            new[] {
+                                                new KeyboardButton {
+                                                    Text = "Включи уведомления для группы"
+                                                }
+                                            }
+                                        },
+                                        OneTimeKeyboard = true,
+                                        ResizeKeyboard = true
+                                    };
+                                    
+                                    _context.PushContext(   // Сохраняем в контекст айди группы, для будущей с ней работы.
+                                        chatId: callbackQuery.Message.Chat.Id,
+                                        new MessageInfo {
+                                            message = callbackQuery.Data,
+                                            id = callbackQuery.Message.Id
+                                        }
+                                    );
+
+                                    await _botClient.SendMessage(
+                                        chatId: callbackQuery.Message.Chat.Id,
+                                        text: $"Что именно вас интересует в *{_groups.groups[Convert.ToInt64(callbackQuery.Data)].Title}*?",
+                                        replyMarkup: ink,
+                                        parseMode: ParseMode.Markdown
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    break;
+            }
+        } catch(Exception ex) {
+            Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
         }
     }
 
@@ -130,28 +210,69 @@ public class UpdateHandler {
     писанины текста в коде программы.
     */  
     private async Task HandleMessageAsync(Message message) {
-        var commandHandler = new CommandHandler(ref _botClient,ref message, _staff.WhichAccess(message.From.Id));
-        var rpk = new ReplyKeyboardRemove();
+        var commandHandler = new CommandHandler(ref _botClient, ref message, _staff.WhichAccess(message.From.Id));
 
         if(message.Text.StartsWith("/")) {
+            _context.PushContext(   // Для работы с контекстом, сохраняем команду в контекст.
+                message.Chat.Id, 
+                new MessageInfo {
+                    message = message.Text,
+                    id = message.Id
+                }
+            );
+            
             await commandHandler.HandleCommand(message);
-            return;
         } else {
-            if(message.Text.ToString() == _context.PeekMessageText(message.From.Id)) {
-                await _botClient.SendMessage(
-                    chatId: message.Chat.Id,
-                    text: answer.Get(message.Text),
-                    parseMode: ParseMode.Markdown
-                );
+            string? temp = null;
+
+            // Присвоение контекстного сообщение не отсносящегося к командам.
+            if(!_context.PeekMessageText(message.Chat.Id).StartsWith("/") && _context.PeekMessageText(message.Chat.Id) != null) temp = _context.PopMessageText(message.Chat.Id);
+
+            // Обработка сообщений, диалог которых начался с определенной команды. 
+            if(_context.PeekMessageText(message.Chat.Id).StartsWith("/") && _context.PeekMessageText(message.Chat.Id) != null) {
+                switch(_context.PeekMessageText(message.Chat.Id)) {
+                    case "/groups":
+                        if(message.Text == "Включи уведомления для группы") {
+                            _groups.groups[Convert.ToInt64(temp)].NotificationUpdates = true;
+
+                            _groups.Write();
+
+                            await _botClient.SendMessage(
+                                chatId: message.Chat.Id,
+                                text: "Уведомления включены",
+                                replyMarkup: new ReplyKeyboardRemove()
+                            );
+                        } else if(message.Text == "Отключи уведомления для группы") {
+                            _groups.groups[Convert.ToInt64(temp)].NotificationUpdates = false;
+
+                            _groups.Write();
+
+                            await _botClient.SendMessage(
+                                chatId: message.Chat.Id,
+                                text: "Уведомления отключены",
+                                replyMarkup: new ReplyKeyboardRemove()
+                            );
+                        }
+                        break;
+                    case "/start": 
+                        await _botClient.SendMessage(
+                            chatId: message.Chat.Id,
+                            text: _answers.Get(message.Text),
+                            replyMarkup: new ReplyKeyboardRemove(),
+                            parseMode: ParseMode.Markdown
+                        );
+
+                        break;
+                }
             } else {
                 await _botClient.SendMessage(
                     chatId: message.Chat.Id,
-                    text: "Не понимаю, о чём вы",
+                    text: "Тык",
+                    replyMarkup: new ReplyKeyboardRemove(),
                     parseMode: ParseMode.Markdown
                 );
             }
-        }
-                    
+        }         
     }
 
     // Обработчик ошибок.

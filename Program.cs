@@ -68,6 +68,10 @@ public class Program {
                 updateHandler.HandleErrorAsync,
                 receiverOptions,
                 cancellationToken: cts.Token
+            ),
+            botClient.SendMessage(  // Уведомление в личные сообщения о запуске бота.
+                chatId: 1005077911,
+                text: $"Бот запущен."
             ), 
             Task.Run(() => {    // Выполняем ввод команд с консоли.
                 while(true) {

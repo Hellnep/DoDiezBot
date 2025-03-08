@@ -22,7 +22,6 @@ public class Start {
                 new[] {             // Ряд кнопок.
                     new KeyboardButton {
                         Text = "Расскажи о себе",
-                        
                     },
                     new KeyboardButton {
                         Text = "Кто тебя создал?"
@@ -36,7 +35,7 @@ public class Start {
         // Отправка сообщений в обработку.
         await _botClient.SendMessage(
             chatId: message.Chat.Id, 
-            text: $"Приветствую {message.From.FirstName}!\nЯ бот созданный командой по разработке: Название будет потом. Давай же с чего нибудь да начнём же!\nЗадавай свой вопрос.",
+            text: $"Приветствую {message.From.FirstName}! {new Answer.Answer().Get("Start")}",
             replyMarkup: rpk,
             parseMode: ParseMode.Markdown  // Подключение стиль форматирования текста.
         );

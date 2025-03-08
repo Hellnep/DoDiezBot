@@ -21,13 +21,14 @@ namespace Answer {
             Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
         };
 
-        public Answer () {
+        public Answer() {
             Read();
             
             // Первоначальный набор строк для ответа.
             if(!answer.ContainsKey("Расскажи о себе")) answer.Add("Расскажи о себе", "Я бот помощник в ваших различных мелких задачах. У меня не так много функций которыми я могу похвастаться, но я постоянно совершенствуюсь. И скоро вы увидите что я, становлюсь всё лучше и лучше!");
             if(!answer.ContainsKey("About")) answer.Add("About", "Ссылка");
             if(!answer.ContainsKey("Groups")) answer.Add("Groups", "А вот и список твоих групп:");
+            if(!answer.ContainsKey("Start")) answer.Add("Start", "Я бот созданный командой по разработке: *ДоДиезДев*. Давай же с чего нибудь да начнём же!\nЗадавай свой вопрос.");
 
             Write();
         } 
@@ -61,7 +62,7 @@ namespace Answer {
                 Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
             }
         }
-
+        
         public string Get(string key) {
             if(answer.ContainsKey(key)) return answer[key];
             else return "Извините, но я не понимаю данный набор слов.";

@@ -97,7 +97,7 @@ namespace Users {
                     customers.Add(userId, new About { Nickname = username, Access = Access.Customer, Groups = new List<long> { chatId } });
                 } else if(customers.ContainsKey(userId) && customers[userId].Groups == null) {              // Проверка на существование у пользователя список групп.
                     customers[userId].Groups = new List<long>{ chatId };                                    // Создание нового массива групп для конкретного пользователя.
-                } else if(customers.ContainsKey(userId) && !customers[userId].Groups.Contains(chatId)) {     // Проверка на существование конкретной группы у пользователя.
+                } else if(customers.ContainsKey(userId) && !customers[userId].Groups.Contains(chatId)) {    // Проверка на существование конкретной группы у пользователя.
                     customers[userId].Groups.Add(chatId);                                                   // Добавление в текущий массив, новой группы.
                 }
 

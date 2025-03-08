@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Unicode;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -8,6 +10,8 @@ using Telegram.Bot.Types.Enums;
 namespace Groups {
     public class Description {
         public string Title { get; set; }
+
+        public bool NotificationUpdates { get; set; }
 
         public List<long> Users { get; set; }
     }
@@ -19,10 +23,23 @@ namespace Groups {
 
         private readonly JsonSerializerOptions options = new JsonSerializerOptions {
             WriteIndented = true,
-            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
+            Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
         };
 
         public Group() { Read(); }
+
+        public void Write() {
+            try {
+                using(var fileWrite = File.Create(fileName)) {   // Записываем данные в файл.
+                    string jsonSerializer = JsonSerializer.Serialize(groups, options);
+                    byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonSerializer);
+
+                    fileWrite.Write(jsonBytes, 0, jsonBytes.Length);
+                }
+            } catch(Exception ex) { 
+                Console.WriteLine($"{DateTime.Now:T} SERVER: {ex.Message}");
+            }
+        }
 
         public void Write(Message message) {
             try {
@@ -31,6 +48,7 @@ namespace Groups {
                         message.Chat.Id,
                         new Description {
                             Title = message.Chat.Title,
+                            NotificationUpdates = false,
                             Users = new List<long> {
                                 message.From.Id
                             }
@@ -60,7 +78,7 @@ namespace Groups {
                 } else {
                     using(var fileRead = File.OpenRead(fileName)) {
                         using(var streamReader = new StreamReader(fileRead)) {
-                            groups = JsonSerializer.Deserialize<Dictionary<long, Description>>(streamReader.ReadToEnd(), options);
+                            groups = JsonSerializer.Deserialize<Dictionary<long, Description>>(streamReader.ReadToEnd());
                         }
                     }
                 }
