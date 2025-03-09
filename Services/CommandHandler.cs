@@ -34,22 +34,22 @@ public class CommandHandler {
                 }
                 break;
             case ChatType.Group:
-            switch(access) {
-                default: 
-                    _commands = new Dictionary<string, Func<Message, Task>> {
-                        { "/start", new Start(botClient).HandleStartCommand },
-                        { "/about", new About(botClient).HandleAboutCommandAsync },
-                        // { "/settings", HandleSettingsCommand },
-                    };
-                    break;
-                case Access.Administrator:
-                    _commands = new Dictionary<string, Func<Message, Task>> {
-                        // { "/start", _StartCommand.HandleStartCommand },
-                        // { "/about", _AboutBot.HandleAboutCommand },
-                        // { "/settings", HandleSettingsCommand },
-                    };
-                    break;
-                }
+                switch(access) {
+                    default: 
+                        _commands = new Dictionary<string, Func<Message, Task>> {
+                            { "/start", new Start(botClient).HandleStartCommand },
+                            { "/about", new About(botClient).HandleAboutCommandAsync },
+                            // { "/settings", HandleSettingsCommand },
+                        };
+                        break;
+                    case Access.Administrator:
+                        _commands = new Dictionary<string, Func<Message, Task>> {
+                            // { "/start", _StartCommand.HandleStartCommand },
+                            // { "/about", _AboutBot.HandleAboutCommand },
+                            // { "/settings", HandleSettingsCommand },
+                        };
+                        break;
+                    }
                 break;
         }
         

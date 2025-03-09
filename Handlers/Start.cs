@@ -10,12 +10,6 @@ public class Start {
         _botClient = botClient;
     }
     public async Task HandleStartCommand(Message message) {
-        var ink = new InlineKeyboardMarkup(
-            new[] {
-                InlineKeyboardButton.WithCallbackData("О нас", "About")
-            }
-        );
-
         // Создание кнопок вместо экранной клавиатуры. 
         var rpk = new ReplyKeyboardMarkup {
             Keyboard = new[] {      // Строка кнопок.

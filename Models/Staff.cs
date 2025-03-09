@@ -20,7 +20,7 @@ public class Staff {
     public Staff() { Set(); }
 
     public void Set() {  
-        Users.Customers users = new Users.Customers();
+        Users.User users = new Users.User();
 
         foreach(var user in users.customers) {
             if(!Staffs.ContainsKey(Access.Administrator)) 
@@ -42,7 +42,7 @@ public class Staff {
     }
 
     // Проверка на существование данного пользователя в списке пользователей. 
-    private bool Check(ref Users.Customers.Rights datas, ref string username) {
+    private bool Check(ref Users.User.Rights datas, ref string username) {
         foreach(var data in datas.customers) {
             if(data.Value.Nickname == username) return true;
         }
@@ -53,7 +53,7 @@ public class Staff {
     // Согласно введённой команде, выдаём нужный уровень доступа. 
     public void Give(string username, string access) {
         // Инициализация переменной для получения данных из файла с последующей записью данных.
-        Users.Customers.Rights set = new Users.Customers.Rights();
+        Users.User.Rights set = new Users.User.Rights();
 
         // Проверяем команду на соответствие одной из ниже. 
         try {
@@ -118,7 +118,7 @@ public class Staff {
     // Отнимает права у пользователей.
     public void Revoke(string username) {
         // Инициализация переменной для получения данных из файла с последующей записью данных.
-        Users.Customers.Rights set = new Users.Customers.Rights();
+        Users.User.Rights set = new Users.User.Rights();
 
         // Проверка на соответствие пользователя списку. В случае, если пользователь обладает определенным уровнем доступа - ставит ему первоначальный доступ.
         try {

@@ -54,6 +54,7 @@ public class Program {
                 UpdateType.CallbackQuery,
                 UpdateType.MessageReaction,
                 UpdateType.InlineQuery,
+                UpdateType.ChatMember
             }
         };
 

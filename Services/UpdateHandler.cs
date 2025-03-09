@@ -5,8 +5,6 @@ using Telegram.Bot.Types.Enums;
 using ConversationContext;
 using Telegram.Bot.Types.ReplyMarkups;
 using Groups;
-using Telegram.Bot.Extensions;
-using Microsoft.IdentityModel.Tokens;
 
 #pragma warning disable CS8602
 #pragma warning disable CS8604
@@ -48,41 +46,71 @@ public class UpdateHandler {
     Для большей гибкости, предполагается в будушем использовать перегрузки. 
     */
     private async Task CasheUpdateAsync(Update update) {
-        Users.Customers _customer = new Users.Customers();
+        Users.User _customer = new Users.User();
 
         await Task.Run(() => {
             switch(update.Type) {
                 case UpdateType.Message:
                     switch(update.Message.Chat.Type) {
                         case ChatType.Private:
-                            _customer.Write(update.Message.From.Id, update.Message.From.Username);
+                            _customer.Write(
+                                update.Message.From.Id, 
+                                update.Message.From.Username
+                            );
 
-                            _botcommands.Set(update.Message.Chat.Id, update.Message.Chat.Type, _staff.WhichAccess(update.Message.From.Id));
+                            _botcommands.Set(
+                                update.Message.Chat.Id, 
+                                update.Message.Chat.Type, 
+                                _staff.WhichAccess(update.Message.From.Id)
+                            );
 
                             break;
                         case ChatType.Group:
-                            _customer.Write(update.Message.From.Id, update.Message.From.Username, update.Message.Chat.Id);
+                            _customer.Write(
+                                update.Message.From.Id, 
+                                update.Message.From.Username,
+                                _botClient.GetChat(update.Message.Chat.Id).Result, 
+                                _botClient.GetChatMember(update.Message.Chat.Id, update.Message.From.Id).Result
+                            );
                             
                             break;
                     }
-                    _groups.Write(update.Message);
+                    _groups.Write(
+                        _botClient.GetChat(update.Message.Chat.Id).Result, 
+                        _botClient.GetChatMember(update.Message.Chat.Id, update.Message.From.Id).Result
+                    );
 
                     break;
 
                 case UpdateType.CallbackQuery:
                     switch(update.CallbackQuery.Message.Chat.Type) {
                         case ChatType.Private:
-                            _customer.Write(update.CallbackQuery.Message.Chat.Id, update.CallbackQuery.Message.Chat.Username);
+                            _customer.Write(
+                                update.CallbackQuery.Message.Chat.Id, 
+                                update.CallbackQuery.Message.Chat.Username
+                            );
 
-                            _botcommands.Set(update.CallbackQuery.Message.Chat.Id, update.CallbackQuery.Message.Chat.Type, _staff.WhichAccess(update.CallbackQuery.Message.Chat.Id));
+                            _botcommands.Set(
+                                update.CallbackQuery.Message.Chat.Id, 
+                                update.CallbackQuery.Message.Chat.Type, 
+                                _staff.WhichAccess(update.CallbackQuery.Message.Chat.Id)
+                            );
 
                             break;
                         case ChatType.Group:
-                            _customer.Write(update.CallbackQuery.Message.Chat.Id, update.CallbackQuery.Message.Chat.Username, update.CallbackQuery.Message.Chat.Id);
+                            _customer.Write(
+                                update.CallbackQuery.Message.Chat.Id, 
+                                update.CallbackQuery.Message.Chat.Username,
+                                _botClient.GetChat(update.Message.Chat.Id).Result,
+                                _botClient.GetChatMember(update.Message.Chat.Id, update.Message.From.Id).Result
+                            );
                             
                             break;
                     }
-                    _groups.Write(update.CallbackQuery.Message);
+                    _groups.Write(
+                        _botClient.GetChat(update.Message.Chat.Id).Result, 
+                        _botClient.GetChatMember(update.Message.Chat.Id, update.Message.From.Id).Result
+                    );
 
                     break;
             }
@@ -126,19 +154,23 @@ public class UpdateHandler {
     Обработка нажатий кнопок пользователем.
     */
     private async Task HandleCallbackQueryAsync(CallbackQuery callbackQuery) {
-        
         try {
             switch(callbackQuery.Message.Chat.Type) {                                           // В зависимости с какого чата пришло сообщение, будет обрабатываться контекст.
                 case ChatType.Private:
                     if(_context.PeekMessageText(callbackQuery.Message.Chat.Id) == "/groups") {  // Контекст работы с командой /groups
-                        foreach(var group in _groups.groups) {                                  // Перебираем массив групп
+                        foreach(var group in new Users.User.Chats().Groups(callbackQuery.From.Id)) {                                  // Перебираем массив групп
                             if(group.Key.ToString() == callbackQuery.Data) {                    // Если группа совпала, с полученным сообщением
-                                if(group.Value.NotificationUpdates) {
+                                if(group.Value.Notification) {
                                     var ink = new ReplyKeyboardMarkup() {
                                         Keyboard = new[] {
                                             new[] {
                                                 new KeyboardButton {
                                                     Text = "Отключи уведомления для группы"
+                                                }
+                                            },
+                                            new[] {
+                                                new KeyboardButton {
+                                                    Text = "Отправь следующий текст"
                                                 }
                                             }
                                         },
@@ -156,7 +188,7 @@ public class UpdateHandler {
 
                                     await _botClient.SendMessage(
                                         chatId: callbackQuery.Message.Chat.Id,
-                                        text: $"Что именно вас интересует в *{_groups.groups[Convert.ToInt64(callbackQuery.Data)].Title}*?",
+                                        text: $"Что именно вас интересует в *{group.Value.Title}*?",
                                         replyMarkup: ink,
                                         parseMode: ParseMode.Markdown
                                     );
@@ -166,6 +198,11 @@ public class UpdateHandler {
                                             new[] {
                                                 new KeyboardButton {
                                                     Text = "Включи уведомления для группы"
+                                                }
+                                            },
+                                            new[] {
+                                                new KeyboardButton {
+                                                    Text = "Отправь следующий текст"
                                                 }
                                             }
                                         },
@@ -183,7 +220,7 @@ public class UpdateHandler {
 
                                     await _botClient.SendMessage(
                                         chatId: callbackQuery.Message.Chat.Id,
-                                        text: $"Что именно вас интересует в *{_groups.groups[Convert.ToInt64(callbackQuery.Data)].Title}*?",
+                                        text: $"Что именно вас интересует в *{group.Value.Title}*?",
                                         replyMarkup: ink,
                                         parseMode: ParseMode.Markdown
                                     );
@@ -232,27 +269,8 @@ public class UpdateHandler {
             if(_context.PeekMessageText(message.Chat.Id).StartsWith("/") && _context.PeekMessageText(message.Chat.Id) != null) {
                 switch(_context.PeekMessageText(message.Chat.Id)) {
                     case "/groups":
-                        if(message.Text == "Включи уведомления для группы") {
-                            _groups.groups[Convert.ToInt64(temp)].NotificationUpdates = true;
+                        await new MyGroups(_botClient).HandleMyGroupsCommand(_groups, message, temp, _context);
 
-                            _groups.Write();
-
-                            await _botClient.SendMessage(
-                                chatId: message.Chat.Id,
-                                text: "Уведомления включены",
-                                replyMarkup: new ReplyKeyboardRemove()
-                            );
-                        } else if(message.Text == "Отключи уведомления для группы") {
-                            _groups.groups[Convert.ToInt64(temp)].NotificationUpdates = false;
-
-                            _groups.Write();
-
-                            await _botClient.SendMessage(
-                                chatId: message.Chat.Id,
-                                text: "Уведомления отключены",
-                                replyMarkup: new ReplyKeyboardRemove()
-                            );
-                        }
                         break;
                     case "/start": 
                         await _botClient.SendMessage(
